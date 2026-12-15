@@ -1,7 +1,12 @@
+
 name: Build Andin Memory APK
 
 on:
   workflow_dispatch:
+  push:
+    paths:
+      - 'AndinMemory-Android-Source.zip'
+      - '.github/workflows/main.yml'
 
 jobs:
   build:
@@ -11,25 +16,49 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Extract Android source
-        run: |
-          unzip AndinMemory-Android-Source.zip -d source
-
       - name: Setup Java
         uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: 17
+          java-version: '17'
 
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Extract Android source
+        run: |
+          mkdir app-project
+          unzip -q AndinMemory-Android-Source.zip -d app-project
+
+      - name: Fix Java and Kotlin targets
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("app-project/app/build.gradle.kts")
+          s = p.read_text()
+          if "jvmTarget" not in s:
+              s = s.replace(
+                  '    buildFeatures { compose = true }',
+                  '''    compileOptions {
+                      sourceCompatibility = JavaVersion.VERSION_17
+                      targetCompatibility = JavaVersion.VERSION_17
+                  }
+                  kotlinOptions {
+                      jvmTarget = "17"
+                  }
+                  buildFeatures { compose = true }'''
+              )
+          p.write_text(s)
+          PY
 
       - name: Build APK
-        run: |
-          gradle -p source :app:assembleDebug
+        run: gradle -p app-project :app:assembleDebug
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: Andin-Memory-APK
-          path: source/app/build/outputs/apk/debug/*.apk
+          path: app-project/app/build/outputs/apk/debug/app-debug.apk
+          
