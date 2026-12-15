@@ -1,0 +1,25 @@
+
+name: Check Andin Memory Source
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'AndinMemory-Android-Source.zip'
+
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Check ZIP contents
+        run: |
+          echo "Checking Android source ZIP..."
+          unzip -l AndinMemory-Android-Source.zip
+          mkdir source
+          unzip -q AndinMemory-Android-Source.zip -d source
+          echo "Checking project files..."
+          find source -maxdepth 5 -type f | head -200
+          
