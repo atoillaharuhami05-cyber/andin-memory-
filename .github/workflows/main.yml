@@ -1,25 +1,41 @@
-
-name: Check Andin Memory Source
+name: Build Andin Memory APK
 
 on:
   workflow_dispatch:
   push:
     paths:
       - 'AndinMemory-Android-Source.zip'
+      - '.github/workflows/main.yml'
 
 jobs:
-  inspect:
+  build:
     runs-on: ubuntu-latest
+
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Check ZIP contents
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Extract Android source
         run: |
-          echo "Checking Android source ZIP..."
-          unzip -l AndinMemory-Android-Source.zip
-          mkdir source
-          unzip -q AndinMemory-Android-Source.zip -d source
-          echo "Checking project files..."
-          find source -maxdepth 5 -type f | head -200
-          
+          mkdir app-project
+          unzip -q AndinMemory-Android-Source.zip -d app-project
+
+      - name: Build APK
+        run: gradle -p app-project :app:assembleDebug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Andin-Memory-APK
+          path: app-project/app/build/outputs/apk/debug/app-debug.apk
