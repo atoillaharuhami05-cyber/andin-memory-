@@ -4,9 +4,15 @@ name: Build Andin Memory APK
 on:
   workflow_dispatch:
   push:
-    paths:
-      - 'AndinMemory-Android-Source.zip'
-      - '.github/workflows/main.yml'
+  paths:
+    - '**.kt'
+    - '**.xml'
+    - '**.gradle'
+    - '**.gradle.kts'
+    - '**.properties'
+    - 'gradle/**'
+    - '.github/workflows/main.yml'
+    - 'AndinMemory-Android-Source.zip'
 
 jobs:
   build:
